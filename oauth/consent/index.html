@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-HWXRuBSjTBQjOfMlEUnLtKd4C3DV1xlEFrGpURbHb1Q='; script-src 'sha256-99NKe4kBIR2Z4PNgtMcapHvRpalR9xBb9+j7XpacVIY='; img-src data:; connect-src https://zcwtrpvjyshdvrbefoys.supabase.co; base-uri 'none'; form-action 'none'">
+<title>루나르트 위키 연결</title>
+<style>
+:root {
+  --canvas: #fff; --input: #f3f4f1; --ink: #191919; --ink-2: #3d3b39; --muted: #7a7670; --lime: #a4cf4a; --wash: #edf7be;
+  --pill: #f1f0ed; --pill-hover: #e8e6e1; --primary-hover: #333; --on-ink: #fff; --bad-bg: #fbe3e1; --bad-ink: #a12d2a; --card: #f5f6f3;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #141513; --input: #22241f; --ink: #ecece6; --ink-2: #c4c2bc; --muted: #94918a; --wash: #2f3a12;
+    --pill: #30322c; --pill-hover: #3a3c36; --primary-hover: #d4d3cd; --on-ink: #141513; --bad-bg: #3b1d1b; --bad-ink: #f08a85; --card: #1d1f1b;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  display: grid; place-items: center; min-height: 100vh; padding: 24px; background: var(--canvas); color: var(--ink);
+  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+  font-size: 14px; line-height: 1.55; letter-spacing: -.015em; -webkit-font-smoothing: antialiased;
+}
+h1, p, dl, dd { margin: 0; }
+button, input { color: inherit; font: inherit; letter-spacing: inherit; }
+button { border: 0; cursor: pointer; }
+button:disabled { cursor: wait; opacity: .55; }
+:is(button, input):focus { outline: none; }
+:is(button, input):focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+.panel { width: min(420px, 100%); }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 760; font-size: 17px; letter-spacing: -.04em; margin-bottom: 34px; }
+.brand img { width: 30px; height: 30px; display: block; }
+h1 { font-size: 30px; line-height: 1.3; letter-spacing: -.05em; font-weight: 750; overflow-wrap: anywhere; }
+.lead { margin: 12px 0 24px; color: var(--muted); }
+.error { margin: -10px 0 18px; padding: 10px 14px; border-radius: 14px; background: var(--bad-bg); color: var(--bad-ink); font-size: 13px; }
+form { display: grid; gap: 12px; }
+label { display: grid; gap: 6px; font-weight: 650; font-size: 13px; }
+input { border: 0; background: var(--input); border-radius: 16px; padding: 10px 14px; height: 46px; min-width: 0; }
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 8px 17px; border-radius: 999px; background: var(--pill); color: var(--ink); font-weight: 600; font-size: 13px; transition: background .15s, transform .15s; }
+.button:hover { background: var(--pill-hover); }
+.button:active { transform: scale(.98); }
+.button.primary { background: var(--ink); color: var(--on-ink); }
+.button.primary:hover { background: var(--primary-hover); }
+form .button { margin-top: 4px; }
+.note { margin-top: 18px; font-size: 12px; color: var(--muted); }
+.facts { display: grid; gap: 14px; padding: 18px 20px; border-radius: 20px; background: var(--card); margin-bottom: 20px; }
+.facts dt { font-size: 12px; color: var(--muted); font-weight: 600; }
+.facts dd { font-weight: 650; overflow-wrap: anywhere; }
+.facts dd.plain { font-weight: 500; color: var(--ink-2); }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.actions.single { grid-template-columns: 1fr; }
+</style>
+</head>
+<body>
+<main id="app" class="panel" aria-live="polite"></main>
+<script>
+(function () {
+  'use strict';
+  // 다른 페이지 안에 끼워 넣어 보여 주는 경우에는 아무것도 그리지 않습니다(속여서 누르게 하는 것을 막음).
+  if (window.top !== window.self) return;
+
+  var API = 'https://zcwtrpvjyshdvrbefoys.supabase.co';
+  var KEY = 'sb_publishable_i7z2rwYgJXyQvsE7-ftDFw_Mp7627C4';
+  var LOGO = 'data:image/png;base64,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';
+  // 연결을 받아 주는 곳: Claude(웹·앱)와, 이 컴퓨터에서 도는 프로그램(Claude Code 등)만.
+  var HOSTS = ['claude.ai', 'claude.com'];
+  var app = document.getElementById('app');
+  var requestId = new URLSearchParams(location.search).get('authorization_id') || '';
+  // 로그인 토큰은 이 화면이 열려 있는 동안만 메모리에 둡니다(브라우저에 저장하지 않음).
+  var token = '';
+
+  function el(tag, props, children) {
+    var node = document.createElement(tag);
+    Object.keys(props || {}).forEach(function (key) {
+      if (key === 'class') node.className = props[key];
+      else if (key === 'text') node.textContent = props[key];
+      else node.setAttribute(key, props[key]);
+    });
+    (children || []).forEach(function (child) { if (child) node.appendChild(child); });
+    return node;
+  }
+  function show(children) {
+    app.textContent = '';
+    app.appendChild(el('div', { class: 'brand' }, [el('img', { src: LOGO, alt: '', width: '30', height: '30' }), el('span', { text: '루나르트 위키' })]));
+    children.forEach(function (child) { if (child) app.appendChild(child); });
+  }
+  function stop(title, message) {
+    show([el('h1', { text: title }), el('p', { class: 'lead', text: message })]);
+  }
+
+  async function ask(method, path, body) {
+    var headers = { apikey: KEY };
+    if (token) headers.Authorization = 'Bearer ' + token;
+    if (body) headers['Content-Type'] = 'application/json';
+    var response;
+    try {
+      response = await fetch(API + path, { method: method, headers: headers, body: body ? JSON.stringify(body) : undefined });
+    } catch (error) {
+      return { status: 0, data: null };
+    }
+    var data = null;
+    try { data = await response.json(); } catch (error) { /* 본문이 없는 응답 */ }
+    return { status: response.status, data: data };
+  }
+
+  // 돌아갈 주소가 받아 주는 곳인지: Claude는 https, 이 컴퓨터의 프로그램은 localhost·127.0.0.1.
+  function place(address) {
+    var url;
+    try { url = new URL(address); } catch (error) { return null; }
+    var local = url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname === '[::1]';
+    if (local && (url.protocol === 'http:' || url.protocol === 'https:')) return { local: true, label: '이 컴퓨터에서 실행 중인 프로그램' };
+    if (url.protocol === 'https:' && HOSTS.indexOf(url.hostname) !== -1) return { local: false, label: url.hostname };
+    return null;
+  }
+  function leave(address) {
+    if (!place(address)) return stop('연결할 수 없는 앱입니다', '아직 받아 주지 않는 곳으로 연결하려는 요청입니다. 위키 관리자에게 문의해 주세요.');
+    show([el('h1', { text: '연결하는 중' }), el('p', { class: 'lead', text: '잠시 뒤 원래 앱으로 돌아갑니다.' })]);
+    location.assign(address);
+  }
+
+  function loginView(message) {
+    var email = el('input', { name: 'email', type: 'email', autocomplete: 'username', required: '' });
+    var password = el('input', { name: 'password', type: 'password', autocomplete: 'current-password', required: '' });
+    var button = el('button', { class: 'button primary', type: 'submit', text: '로그인' });
+    var form = el('form', { novalidate: '' }, [el('label', { text: '회사 메일' }, [email]), el('label', { text: '비밀번호' }, [password]), button]);
+    form.addEventListener('submit', async function (event) {
+      event.preventDefault();
+      if (!email.value.trim() || !password.value) return loginView('회사 메일과 비밀번호를 넣어 주세요.');
+      button.disabled = true;
+      var kept = email.value.trim();
+      var signed = await ask('POST', '/auth/v1/token?grant_type=password', { email: kept, password: password.value });
+      if (signed.status !== 200 || !signed.data || !signed.data.access_token) {
+        loginView(signed.status === 0 ? '연결이 끊겼습니다. 잠시 뒤 다시 시도해 주세요.' : signed.status === 429 ? '시도가 너무 많습니다. 잠시 뒤 다시 시도해 주세요.' : '메일이나 비밀번호가 맞지 않습니다.');
+        app.querySelector('input[name=email]').value = kept;
+        app.querySelector('input[name=password]').focus();
+        return;
+      }
+      token = signed.data.access_token;
+      var meta = (signed.data.user && signed.data.user.user_metadata) || {};
+      await afterLogin(Boolean(meta.must_change_password));
+    });
+    show([
+      el('h1', { text: '로그인' }),
+      el('p', { class: 'lead', text: '관리자가 만들어 준 회사 메일과 비밀번호로 로그인하세요.' }),
+      message ? el('p', { class: 'error', role: 'alert', text: message }) : null,
+      form,
+      el('p', { class: 'note', text: '계정이 없거나 비밀번호를 잊었다면 위키 관리자에게 요청하세요.' }),
+    ]);
+    email.focus();
+  }
+
+  async function afterLogin(mustChangePassword) {
+    // 위키 계정이 있는지, 처음 받은 비밀번호를 바꿨는지 먼저 봅니다(앱과 같은 기준).
+    var me = await ask('POST', '/rest/v1/rpc/wiki_me', {});
+    if (me.status !== 200 || !me.data || !me.data.email) {
+      token = '';
+      return loginView(me.status === 0 ? '연결이 끊겼습니다. 잠시 뒤 다시 시도해 주세요.' : '이 계정으로는 위키를 쓸 수 없습니다. 위키 관리자에게 요청하세요.');
+    }
+    if (mustChangePassword) {
+      token = '';
+      return stop('비밀번호를 먼저 바꿔 주세요', '루나르트 위키 앱에 로그인해 비밀번호를 바꾼 뒤, 연결을 다시 시작해 주세요.');
+    }
+    var found = await ask('GET', '/auth/v1/oauth/authorizations/' + encodeURIComponent(requestId));
+    if (found.status === 200 && found.data && found.data.redirect_url) return leave(found.data.redirect_url);   // 전에 허용한 앱
+    if (found.status !== 200 || !found.data || !found.data.client) {
+      return stop('연결 요청이 끝났습니다', '시간이 지났거나 이미 처리된 요청입니다. 연결을 시작한 앱에서 다시 시도해 주세요.');
+    }
+    consentView(found.data, me.data.email);
+  }
+
+  function consentView(details, email) {
+    var where = place(details.redirect_uri);
+    var name = String(details.client.name || '이름 없는 앱').slice(0, 60);
+    if (!where) return stop('연결할 수 없는 앱입니다', '아직 받아 주지 않는 곳으로 연결하려는 요청입니다. 위키 관리자에게 문의해 주세요.');
+    var allow = el('button', { class: 'button primary', type: 'button', text: '허용' });
+    var deny = el('button', { class: 'button', type: 'button', text: '거부' });
+    async function decide(action) {
+      allow.disabled = deny.disabled = true;
+      var done = await ask('POST', '/auth/v1/oauth/authorizations/' + encodeURIComponent(requestId) + '/consent', { action: action });
+      if (done.status === 200 && done.data && done.data.redirect_url) return leave(done.data.redirect_url);
+      stop('연결하지 못했습니다', '시간이 지났거나 이미 처리된 요청입니다. 연결을 시작한 앱에서 다시 시도해 주세요.');
+    }
+    allow.addEventListener('click', function () { decide('approve'); });
+    deny.addEventListener('click', function () { decide('deny'); });
+    show([
+      el('h1', { text: name + ' 연결' }),
+      el('p', { class: 'lead', text: '내가 시작한 연결이 맞을 때만 허용하세요.' }),
+      el('dl', { class: 'facts' }, [
+        el('div', {}, [el('dt', { text: '내 계정' }), el('dd', { text: email })]),
+        el('div', {}, [el('dt', { text: '연결하는 곳' }), el('dd', { text: name + ' · ' + where.label })]),
+        el('div', {}, [el('dt', { text: '할 수 있는 일' }), el('dd', { class: 'plain', text: '내가 볼 수 있는 위키 문서를 찾고 읽습니다. 자료를 제출하면 AI 심사를 거칩니다.' })]),
+      ]),
+      el('div', { class: 'actions' }, [deny, allow]),
+      el('p', { class: 'note', text: '연결은 루나르트 위키 앱의 MCP 연결 화면에서 언제든 끊을 수 있습니다.' }),
+    ]);
+  }
+
+  if (!/^[A-Za-z0-9_-]{8,128}$/.test(requestId)) stop('연결 요청을 찾을 수 없습니다', '연결을 시작한 앱에서 다시 시도해 주세요.');
+  else loginView('');
+}());
+</script>
+</body>
+</html>
